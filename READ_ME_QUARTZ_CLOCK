@@ -1,0 +1,113 @@
+# The New Sundial: Quartz Clock Analysis
+
+**MAE 3260 — System Dynamics | Cornell University**  
+**Contributor:** Sebastian Aguirre  
+**Focus:** Frequency Response and Clock Accuracy
+
+## Project overview
+
+A quartz clock keeps time by using the regular oscillations of a quartz crystal. This project examines how a simplified quartz resonator responds to excitation near its natural frequency, how sensitive that response is to small parameter changes, and how tiny oscillator-frequency offsets accumulate into clock error over time.
+
+This repository documents **Sebastian Aguirre's frequency-response and accuracy analysis**, one portion of a broader four-person group project. All results here are from a MATLAB model, not measurements of a physical clock.
+
+## Approach
+
+We approximate one vibration mode of the quartz crystal as a second-order mass-spring-damper system:
+
+```text
+m*x'' + c*x' + k*x = F(t)
+
+G(s) = X(s)/F(s) = 1 / (m*s^2 + c*s + k)
+```
+
+The parameters were selected to represent a nominal **32,768 Hz** clock crystal with an illustrative quality factor of **50,000**.
+
+| Model parameter | Value |
+| --- | ---: |
+| Natural frequency, f0 | 32,768 Hz |
+| Effective mass, m (assumed) | 1.0 × 10^-6 kg |
+| Effective stiffness, k (calculated) | 42,389.628 N/m |
+| Effective damping, c (calculated) | 4.1177 × 10^-6 N·s/m |
+| Quality factor, Q | 50,000 |
+| Damping ratio, ζ | 0.00001 |
+
+The analysis has three parts:
+
+1. **Frequency response:** Evaluate the transfer function over frequencies near 32,768 Hz to obtain normalized magnitude and phase plots.
+2. **Sensitivity:** Shift the natural frequency by ±20 parts per million (ppm), adjusting stiffness while holding effective mass and Q constant.
+3. **Timekeeping accuracy:** Assume an ideal clock divider and calculate accumulated clock error for constant offsets between −20 and +20 ppm over 30 days.
+
+## Results
+
+### 1. Frequency response
+
+![Normalized magnitude and phase response near 32,768 Hz](results/Figure_1_Bode_Response.png)
+
+With `Q = 50,000`, the approximate half-power bandwidth is `f0/Q = 0.65536 Hz`. This narrow response is a defining feature of the high-Q resonator model.
+
+### 2. Resonance sensitivity
+
+![Resonance shifts for -20, 0 and +20 ppm](results/Figure_2_Resonance_Sensitivity.png)
+
+| Frequency offset | Natural frequency | Approximate stiffness change |
+| --- | ---: | ---: |
+| −20 ppm | 32,767.34464 Hz | −39.9996 ppm |
+| 0 ppm | 32,768.00000 Hz | 0 ppm |
+| +20 ppm | 32,768.65536 Hz | +40.0004 ppm |
+
+Small changes in effective stiffness shift the natural frequency. These are illustrative parameter changes, not measured drift in an actual crystal.
+
+### 3. Clock accuracy
+
+![Clock error over 30 days for several constant frequency offsets](results/Figure_3_Clock_Error.png)
+
+Assuming ideal frequency division and a constant fractional frequency offset:
+
+```text
+clock error = (frequency offset in ppm / 1,000,000) * elapsed time
+```
+
+| Frequency offset | Error per day | Error after 30 days |
+| --- | ---: | ---: |
+| −20 ppm | −1.728 s | −51.84 s |
+| −10 ppm | −0.864 s | −25.92 s |
+| −5 ppm | −0.432 s | −12.96 s |
+| 0 ppm | 0 s | 0 s |
+| +5 ppm | +0.432 s | +12.96 s |
+| +10 ppm | +0.864 s | +25.92 s |
+| +20 ppm | +1.728 s | +51.84 s |
+
+At **+20 ppm**, the modeled clock gains **51.84 seconds over 30 days**. A narrow resonance alone does not eliminate timing errors if the oscillation frequency is shifted.
+
+## Running the MATLAB analysis
+
+**Requirements:** MATLAB. The script uses base MATLAB; no additional toolboxes are required.
+
+1. Open `src/quartz_clock_frequency_accuracy.m` in MATLAB.
+2. Run the script.
+3. View the three generated figures and the printed results.
+4. The script creates a `Quartz_Clock_Results` folder alongside itself with PNG plots and a CSV table.
+
+## Repository files
+
+```text
+quartz-clock-frequency-accuracy/
+├── README.md
+├── src/
+│   └── quartz_clock_frequency_accuracy.m
+├── results/
+│   ├── Figure_1_Bode_Response.png
+│   ├── Figure_2_Resonance_Sensitivity.png
+│   ├── Figure_3_Clock_Error.png
+│   └── Clock_Error_Table.csv
+└── docs/
+    └── analysis_reference.pdf
+```
+
+## Model limitations
+
+This is a **single-mode equivalent mechanical model**, not a full piezoelectric circuit model. The effective mass is assumed; stiffness and damping are derived from the chosen natural frequency and quality factor. It does not model temperature variation, crystal aging, oscillator loading, startup behavior, or missed motor steps. For simplicity, the mechanical resonant frequency is taken as the clock oscillator frequency, although those can differ in real hardware.
+
+## Group project context
+
+This analysis was developed for **The New Sundial**, a MAE 3260 group investigation of a quartz clock. Other project topics included crystal material properties, closed-loop response, and equivalent differential-equation modeling.
